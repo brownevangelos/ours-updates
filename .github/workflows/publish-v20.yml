@@ -1,0 +1,24 @@
+name: Publish ours v20
+on:
+  push:
+    branches: [stage-v20]
+    paths: ['chunks/part*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish signed app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat chunks/part* > ours.apk
+          echo '5eaadde26c1db47816dce3a230a6af29137e77d026bb049f427e75c3e74eb1a9  ours.apk' | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs ours.apk | grep -F '964d38b811268fa407842903f30c12f675493d55e712cd4220efecf10d70dfde'
+          gh release create v20 ours.apk --target main --title 'ours. 1.0.19' --notes 'Aktualisierung für Android'
