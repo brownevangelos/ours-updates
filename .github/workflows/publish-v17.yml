@@ -1,0 +1,23 @@
+name: Publish ours v17
+on:
+  push:
+    branches: [stage-v17]
+    paths: ['ours.apk']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish signed app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo 'c2b34a15b96cc0496ab266589788d76d78ef3017e0804a8331fe73f8cf89e0d5  ours.apk' | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs ours.apk | grep -F '964d38b811268fa407842903f30c12f675493d55e712cd4220efecf10d70dfde'
+          gh release create v17 ours.apk --target main --title 'ours. 1.0.16' --notes 'Aktualisierung für Android'
